@@ -1,0 +1,30 @@
+{
+  "name": "lunch-mixed",
+  "elevatorParams": { "secondsPerFloor": 0.5, "doorOpenSeconds": 1.0, "capacity": 8 },
+  "passengers": [
+    { "atSecond": 0.7, "fromFloor": 18, "toFloor": 28 },
+    { "atSecond": 2.7, "fromFloor": 18, "toFloor": 0 },
+    { "atSecond": 5.2, "fromFloor": 12, "toFloor": 0 },
+    { "atSecond": 6.1, "fromFloor": 5, "toFloor": 0 },
+    { "atSecond": 8.8, "fromFloor": 25, "toFloor": 0 },
+    { "atSecond": 10.9, "fromFloor": 12, "toFloor": 0 },
+    { "atSecond": 12.9, "fromFloor": 18, "toFloor": 0 },
+    { "atSecond": 14.1, "fromFloor": 0, "toFloor": 24 },
+    { "atSecond": 16.7, "fromFloor": 12, "toFloor": 5 },
+    { "atSecond": 18.8, "fromFloor": 25, "toFloor": 10 },
+    { "atSecond": 20.0, "fromFloor": 0, "toFloor": 12 },
+    { "atSecond": 22.6, "fromFloor": 18, "toFloor": 0 },
+    { "atSecond": 25.1, "fromFloor": 5, "toFloor": 16 },
+    { "atSecond": 26.4, "fromFloor": 0, "toFloor": 12 },
+    { "atSecond": 28.2, "fromFloor": 5, "toFloor": 0 },
+    { "atSecond": 31.4, "fromFloor": 25, "toFloor": 5 },
+    { "atSecond": 32.3, "fromFloor": 0, "toFloor": 25 },
+    { "atSecond": 35.5, "fromFloor": 12, "toFloor": 0 },
+    { "atSecond": 36.8, "fromFloor": 0, "toFloor": 12 },
+    { "atSecond": 38.5, "fromFloor": 5, "toFloor": 0 },
+    { "atSecond": 41.4, "fromFloor": 0, "toFloor": 5 },
+    { "atSecond": 43.1, "fromFloor": 0, "toFloor": 2 },
+    { "atSecond": 45.2, "fromFloor": 0, "toFloor": 5 },
+    { "atSecond": 46.7, "fromFloor": 0, "toFloor": 13 }
+  ]
+}
