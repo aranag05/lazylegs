@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>lazylegs</groupId>
+    <artifactId>lazylegs-parent</artifactId>
+    <version>1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>evaluation</artifactId>
+  <name>LazyLegs Evaluation</name>
+  <description>Σύστημα δοκιμών και αξιολόγησης</description>
+
+  <properties>
+    <!-- Η κλάση που τρέχει με: java -jar evaluation/target/evaluation.jar -->
+    <main.class>lazylegs.evaluation.EvaluationApp</main.class>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>lazylegs</groupId>
+      <artifactId>common</artifactId>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>evaluation</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>
