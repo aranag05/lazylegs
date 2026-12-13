@@ -5,17 +5,20 @@ import lazylegs.common.CommandResponse;
 import lazylegs.common.ElevatorDirection;
 import lazylegs.common.ElevatorState;
 
-/**
- * Εκτιμήσεις διαδρομής από την κατάσταση ενός ανελκυστήρα, σε «ορόφους».
- * Ακολουθούν τον αλγόριθμο LOOK του ανελκυστήρα: συνεχίζει στην ίδια κατεύθυνση
- * ως την πιο απομακρυσμένη στάση και μετά γυρίζει.
- */
+/*
+Estimations of travel distance from elevator state, counted in floors
+Follows LOOK algorithm from elevator: continues in the same direction
+towards the furthest floor and then returns 
+*/
 final class TravelEstimate {
 
     private TravelEstimate() {
     }
 
-    /** Πόσους ορόφους θα διανύσει ο ανελκυστήρας μέχρι να φτάσει στον όροφο target. */
+    /* 
+    Total number of floors the elevator will go through before reaching
+    target floor
+    */
     static int floorsToReach(CommandResponse s, int target) {
         int floor = s.currentFloor();
         if (!isMoving(s) || isAhead(s.direction(), floor, target)) {
@@ -25,7 +28,9 @@ final class TravelEstimate {
         return Math.abs(turn - floor) + Math.abs(turn - target);
     }
 
-    /** Πόσες ήδη προγραμματισμένες στάσεις θα κάνει πριν φτάσει στον όροφο target. */
+    /*
+    Total number of programmed stops before reaching target floor
+    */
     static int stopsBefore(CommandResponse s, int target) {
         int floor = s.currentFloor();
         if (!isMoving(s) || isAhead(s.direction(), floor, target)) {
@@ -43,7 +48,9 @@ final class TravelEstimate {
         return count;
     }
 
-    /** Πόσες προγραμματισμένες στάσεις βρίσκονται αυστηρά ανάμεσα στους ορόφους a και b. */
+    /*
+    Total number of programmed stops between floors a and b
+    */
     static int stopsBetween(CommandResponse s, int a, int b) {
         int low = Math.min(a, b);
         int high = Math.max(a, b);
@@ -56,10 +63,11 @@ final class TravelEstimate {
         return count;
     }
 
-    /**
-     * Πόσες νέες στάσεις (0, 1 ή 2) προσθέτει το αίτημα στον ανελκυστήρα. Ο όροφος όπου
-     * στέκεται ήδη με ανοιχτές πόρτες δεν μετρά ως νέα στάση: ο επιβάτης απλώς μπαίνει.
-     */
+    /*
+    Number of new stops (0, 1 ή 2) added to the elevator by the request 
+    The curent floor of the elevator is not considered as a new stop:
+    The passenger just gets inside 
+    */
     static int newStops(CommandResponse s, CallRequest r) {
         int count = 0;
         boolean boardingNow = s.currentFloor() == r.fromFloor() && s.elevatorState() == ElevatorState.DOORS_OPEN;
@@ -72,7 +80,10 @@ final class TravelEstimate {
         return count;
     }
 
-    /** true αν ο ανελκυστήρας έχει επιβάτες ή στάσεις, δηλαδή αν κάποιος θα καθυστερήσει. */
+    /*
+    true if the elevator has passengers or has stops
+    true if someone is late
+    */
     static boolean isBusy(CommandResponse s) {
         return s.passengers() > 0 || !s.nextStops().isEmpty();
     }

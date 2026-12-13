@@ -5,10 +5,10 @@ import java.util.List;
 import lazylegs.common.CallRequest;
 import lazylegs.common.CommandResponse;
 
-/**
- * Κλασικός αλγόριθμος (NEAREST_CAR): στέλνει τον ανελκυστήρα που θα φτάσει πρώτος
- * στον όροφο του επιβάτη, χωρίς να λαμβάνει υπόψη τον προορισμό.
- * Είναι το σημείο αναφοράς για τη σύγκριση στην αξιολόγηση.
+/*
+ Classic algorithm (NEAREST_CAR): sends the elevator that will arrive first
+ at the passenger's floor, without taking destination into consideration
+ It is used in evaluation for comparison
  */
 public class NearestCarDispatcher implements Dispatcher {
 

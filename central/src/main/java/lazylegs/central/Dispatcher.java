@@ -4,9 +4,9 @@ import java.util.List;
 import lazylegs.common.CallRequest;
 import lazylegs.common.CommandResponse;
 
-/**
- * Αλγόριθμος ανάθεσης (μοτίβο Strategy): αποφασίζει ποιος ανελκυστήρας εξυπηρετεί κάθε αίτημα.
- * Το {@link CentralControl} δεν αλλάζει όταν αλλάζει ο αλγόριθμος.
+/*
+ Dispatcher Algorithm (μοτίβο Strategy): Chooses which elevator completes each request
+ {@link CentralControl} does not change when the algorithm changes
  */
 public interface Dispatcher {
 
