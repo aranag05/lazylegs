@@ -1,4 +1,4 @@
-package evaluation;
+package lazylegs.evaluation;
 
 import java.util.Scanner;
 

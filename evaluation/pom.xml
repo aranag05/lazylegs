@@ -16,7 +16,7 @@
 
   <properties>
     <!-- The class that runs with: java -jar evaluation/target/evaluation.jar -->
-    <main.class>lazylegs.central.CentralApp</main.class>
+    <main.class>lazylegs.evaluation.EvaluationApp</main.class>
   </properties>
 
   <dependencies>
@@ -27,7 +27,7 @@
   </dependencies>
 
   <build>
-    <finalName>central</finalName>
+    <finalName>evaluation</finalName>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
