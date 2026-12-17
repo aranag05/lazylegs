@@ -18,6 +18,8 @@
   <modules>
     <module>common</module>
     <module>central</module>
+    <module>evaluation</module>
+    <module>elevator</module>
   </modules>
 
   <properties>

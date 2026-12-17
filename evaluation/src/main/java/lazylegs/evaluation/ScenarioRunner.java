@@ -20,15 +20,8 @@ public class ScenarioRunner {
 
         System.out.println("Capacity: " + params.capacity());
 
-        for (Passenger p : scenario.passengers()) {
-
-            System.out.println(
-                "At " + p.atSecond() +
-                "s: " + p.fromFloor() +
-                " -> " + p.toFloor()
-            );
-        }
         
+
     }
 
 }
