@@ -1,6 +1,7 @@
 package lazylegs.evaluation;
 
-import lazylegs.common.*;
+import lazylegs.common.ElevatorParams;
+import lazylegs.common.Scenario;
 /*
 Sends the selected scenario to Central system
 */
@@ -14,13 +15,14 @@ public class ScenarioRunner {
 
     public void run() {
 
+        // Prints scenario name
         System.out.println("Scenario: " + scenario.name());
 
+        // Loads the parameters of the elevator
         ElevatorParams params = scenario.elevatorParams();
-
-        System.out.println("Capacity: " + params.capacity());
-
         
+        // Prints the capacity of the elevators
+        System.out.println("Capacity: " + params.capacity());
 
     }
 
