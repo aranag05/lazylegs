@@ -4,7 +4,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import lazylegs.common.ApiError;
 import lazylegs.common.BuildingConfig;
+import lazylegs.common.CallRequest;
+import lazylegs.common.CallResponse;
+import lazylegs.common.CommandRequest;
 import lazylegs.common.CommandResponse;
 import lazylegs.common.DispatchStrategy;
 import lazylegs.common.ElevatorIds;
@@ -74,6 +78,37 @@ public class CentralControl {
     }
 
     /*
+    New passenger call (POST /api/calls): checks the floors, assigns an elevator and sends
+    it the command. The assignment happens once, when the call arrives. If the chosen
+    elevator refuses (409, full) or does not answer, the next best one is tried.
+    It is synchronized so that two calls at the same time see each other's assignment
+    Throws Web.UnavailableException (503) if no elevator can take the passenger
+    Throws RestException (502) if an elevator answered with another error
+    */
+    public synchronized CallResponse handleCall(CallRequest call) {
+        requireFloor(call.fromFloor());
+        requireFloor(call.toFloor());
+        List<CommandResponse> candidates = statuses();
+        CommandRequest command = new CommandRequest(call.fromFloor(), call.toFloor());
+        while (!candidates.isEmpty()) {
+            String chosen = dispatcher.assign(call, candidates);
+            try {
+                client.post(elevatorUrls.get(chosen) + "/api/commands", command, CommandResponse.class);
+                return new CallResponse(chosen);
+            } catch (RestException e) {
+                if (e.status() != 0 && e.status() != 409) {
+                    throw e;
+                }
+                System.out.println("[central] Elevator " + chosen + " did not take the passenger: "
+                        + e.getMessage());
+                candidates.removeIf(s -> s.elevatorId().equals(chosen));
+            }
+        }
+        throw new Web.UnavailableException("No elevator available for " + call.fromFloor() + " -> "
+                + call.toFloor());
+    }
+
+    /*
     The state of every elevator that answers (GET /api/elevators, for the displays)
     Throws Web.UnavailableException (503) if none of them answers
     */
@@ -101,5 +136,31 @@ public class CentralControl {
             }
         }
         return result;
+    }
+
+    private void requireFloor(int floor) {
+        if (!config.hasFloor(floor)) {
+            throw new FloorOutOfRangeException(new ApiError("FLOOR_OUT_OF_RANGE",
+                    "Floor " + floor + " does not exist (" + config.lowestFloor() + "-"
+                            + config.highestFloor() + ")"));
+        }
+    }
+
+    /* Error 400 with code FLOOR_OUT_OF_RANGE */
+    public static class FloorOutOfRangeException extends RuntimeException {
+
+        private static final long serialVersionUID = 1L;
+        private final transient ApiError error;
+
+        /* error: the error body */
+        public FloorOutOfRangeException(ApiError error) {
+            super(error.message());
+            this.error = error;
+        }
+
+        /* The error body */
+        public ApiError error() {
+            return error;
+        }
     }
 }
