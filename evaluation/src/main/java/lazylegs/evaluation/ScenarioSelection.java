@@ -11,10 +11,10 @@ public class ScenarioSelection {
 
         try (Scanner scanner = new Scanner(System.in)) {
 
-            System.out.println( "Select the scenario file you would like to run:"
+            System.out.println("Select the scenario file you would like to run:"
             );
-            String filename = scanner.nextLine();
-            return filename;
+            return scanner.nextLine().trim();
+
         }
 
     }
