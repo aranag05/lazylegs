@@ -9,7 +9,7 @@ import lazylegs.common.Scenario;
  *
  * Coordinates scenario selection, loading and execution.
  */
-public class EvaluationMain {
+public class EvaluationApp {
 
     public static void main(String[] args) {
 
