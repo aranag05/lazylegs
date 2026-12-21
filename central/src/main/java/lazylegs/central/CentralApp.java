@@ -47,7 +47,8 @@ public final class CentralApp {
 
     /*
     Starts the REST server of the central system (docs/openapi.yaml): POST /api/calls and
-    GET /api/elevators of the common interfaces
+    GET /api/elevators of the common interfaces, and GET/PUT /api/config (LazyLegs extension
+    for the evaluation)
     */
     public static Javalin start(CentralControl central, int port) {
         Javalin app = Web.server();
@@ -57,6 +58,10 @@ public final class CentralApp {
         app.post("/api/calls", ctx ->
                 Web.json(ctx, 201, central.handleCall(Web.body(ctx, CallRequest.class))));
         app.get("/api/elevators", ctx -> Web.json(ctx, 200, central.elevators()));
+
+        app.get("/api/config", ctx -> Web.json(ctx, 200, central.config()));
+        app.put("/api/config", ctx ->
+                Web.json(ctx, 200, central.updateParams(Web.body(ctx, OperationParams.class))));
         return app.start(port);
     }
 
