@@ -14,13 +14,9 @@ public class Elevator {
     private int maxFloor;
 
     public Elevator(char id, int startFloor) {
-        if (id < 'A' || id > 'T') {
-            throw new IllegalArgumentException("Elevator id must be A-T, got: " + id);
+        this(id, startFloor, 0, 29);
         }
-        this.id = id;
-        this.currentFloor = startFloor;
-        this.destinationFloor = startFloor;
-    }
+
 
     public Elevator(char id, int startFloor, int minFloor, int maxFloor) {
         if (id < 'A' || id > 'T') {
