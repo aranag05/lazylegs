@@ -1,19 +1,14 @@
-package evaluation;
-
-import static org.junit.Assert.assertTrue;
-
-import org.junit.Test;
+package lazylegs.evaluation;
 
 /**
- * Unit test for simple App.
+ *
  */
 public class EvaluationMetrcisTest {
     /**
      * Rigorous Test :-)
      */
-    @Test
     public void shouldAnswerWithTrue()
     {
-        assertTrue( true );
+       
     }
 }
