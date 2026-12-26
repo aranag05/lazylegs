@@ -1,98 +1,173 @@
 package lazylegs.evaluation;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Queue;
+import java.util.TreeMap;
 
-import lazylegs.common.ElevatorEvent;
-import lazylegs.common.EventType;
+import lazylegs.common.CommandResponse;
+import lazylegs.common.ElevatorState;
 
-/** Collects elevator events and calculates performance metrics for one scenario. */
+/**
+ * Follows every passenger through samples of the elevator state and calculates the
+ * performance metrics of one scenario. Uses only fields of the common interfaces.
+ */
 public class EvaluationMetrics {
 
-    private final Map<String, Queue<Instant>> waiting = new HashMap<>();
-    private final Map<String, Queue<Instant>> onboard = new HashMap<>();
-    private double totalWaitSeconds;
-    private double maxWaitSeconds;
-    private double totalTravelSeconds;
-    private int pickedUp;
-    private int completed;
+    private static final class Trip {
+        private final String elevator;
+        private final int from;
+        private final int to;
+        private final long requested;
+        private final long assigned;
+        private Long pickedUp;
+        private Long droppedOff;
+        private boolean destinationListed;
+
+        private Trip(String elevator, int from, int to, long requested, long assigned) {
+            this.elevator = elevator;
+            this.from = from;
+            this.to = to;
+            this.requested = requested;
+            this.assigned = assigned;
+        }
+    }
+
+    private final List<Trip> trips = new ArrayList<>();
+    private final Map<String, CommandResponse> previous = new HashMap<>();
+    private int rejected;
     private int stops;
+    private int floorsTravelled;
+    private int failedSamples;
+    private long lastBusy;
 
-    /** Registers a passenger request at the time it was submitted to Central. */
-    public synchronized void passengerRequested(int from, int to, Instant requestedAt) {
-        waiting.computeIfAbsent(key(from, to), ignored -> new ArrayDeque<>()).add(requestedAt);
+    /** Registers a passenger that Central assigned to an elevator. */
+    public synchronized void accepted(String elevator, int from, int to, long requestedNanos, long assignedNanos) {
+        trips.add(new Trip(elevator, from, to, requestedNanos, assignedNanos));
     }
 
-    /** Removes a request that Central rejected. */
-    public synchronized void passengerRejected(int from, int to, Instant requestedAt) {
-        Queue<Instant> requests = waiting.get(key(from, to));
-        if (requests != null) {
-            requests.remove(requestedAt);
-        }
+    /** Counts a call that Central did not accept. */
+    public synchronized void rejected() {
+        rejected++;
     }
 
-    /** Processes an event sent by an elevator. */
-    public synchronized void accept(ElevatorEvent event) {
-        String key = key(event.pickupFloor() == null ? -1 : event.pickupFloor(),
-                event.destinationFloor() == null ? -1 : event.destinationFloor());
-        if (event.type() == null || event.timestamp() == null) {
-            throw new IllegalArgumentException("Event type and timestamp are required");
+    /** Counts a status request that an elevator did not answer. */
+    public synchronized void sampleFailed() {
+        failedSamples++;
+    }
+
+    /**
+     * Processes one GET /api/status answer.
+     *
+     * @param status       the answer
+     * @param sampleStart  when the request was sent: samples older than an assignment are ignored for it
+     * @param now          when the answer arrived
+     */
+    public synchronized void observe(CommandResponse status, long sampleStart, long now) {
+        CommandResponse before = previous.put(status.elevatorId(), status);
+        boolean doorsOpen = status.elevatorState() == ElevatorState.DOORS_OPEN;
+        if (before != null) {
+            floorsTravelled += Math.abs(status.currentFloor() - before.currentFloor());
         }
-        if (event.type() == EventType.ARRIVED) {
+        if (doorsOpen && (before == null || before.elevatorState() != ElevatorState.DOORS_OPEN
+                || before.currentFloor() != status.currentFloor())) {
             stops++;
-        } else if (event.type() == EventType.PICKUP) {
-            Queue<Instant> requests = waiting.get(key);
-            if (requests != null && !requests.isEmpty()) {
-                Instant requestedAt = requests.remove();
-                double wait = secondsBetween(requestedAt, event.timestamp());
-                totalWaitSeconds += wait;
-                pickedUp++;
-                maxWaitSeconds = Math.max(maxWaitSeconds, wait);
-                onboard.computeIfAbsent(key, ignored -> new ArrayDeque<>()).add(event.timestamp());
+        }
+        if (!status.nextStops().isEmpty()) {
+            lastBusy = now;
+        }
+        boolean stopped = doorsOpen || status.elevatorState() == ElevatorState.IDLE;
+        for (Trip trip : trips) {
+            if (!trip.elevator.equals(status.elevatorId()) || trip.assigned > sampleStart
+                    || trip.droppedOff != null) {
+                continue;
             }
-        } else if (event.type() == EventType.DROPOFF) {
-            Queue<Instant> pickups = onboard.get(key);
-            if (pickups != null && !pickups.isEmpty()) {
-                totalTravelSeconds += secondsBetween(pickups.remove(), event.timestamp());
-                completed++;
-            }
+            follow(trip, status, stopped, doorsOpen, now);
         }
     }
 
-    /** Number of passengers successfully dropped off. */
-    public synchronized int completed() {
-        return completed;
+    /*
+    After an accepted command a floor stays in nextStops until it is served, even if
+    the car leaves it between two samples
+    */
+    private static void follow(Trip trip, CommandResponse status, boolean stopped, boolean doorsOpen, long now) {
+        if (trip.pickedUp == null) {
+            boolean boarding = doorsOpen && status.currentFloor() == trip.from;
+            if (boarding || !status.nextStops().contains(trip.from)) {
+                trip.pickedUp = now;
+                trip.destinationListed = status.nextStops().contains(trip.to);
+            }
+            return;
+        }
+        boolean listed = status.nextStops().contains(trip.to);
+        boolean removed = trip.destinationListed && !listed;
+        if (removed || stopped && status.currentFloor() == trip.to) {
+            trip.droppedOff = now;
+        }
+        trip.destinationListed = listed;
     }
 
-    /** Number of observed arrival events. */
-    public synchronized int stops() {
-        return stops;
+    /** Accepted passengers that have not arrived yet. */
+    public synchronized int unfinished() {
+        return (int) trips.stream().filter(t -> t.droppedOff == null).count();
     }
 
-    /** Average waiting time in seconds. */
-    public synchronized double averageWait() {
-        return pickedUp == 0 ? 0.0 : totalWaitSeconds / pickedUp;
+    /** Description of the passengers that have not arrived. */
+    public synchronized List<String> unfinishedTrips() {
+        return trips.stream().filter(t -> t.droppedOff == null)
+                .map(t -> t.from + "->" + t.to + " (" + t.elevator
+                        + (t.pickedUp == null ? ", not picked up)" : ", on board)"))
+                .toList();
     }
 
-    /** Maximum observed waiting time in seconds. */
-    public synchronized double maxWait() {
-        return maxWaitSeconds;
+    /** Last time any elevator had a next stop. */
+    public synchronized long lastBusyNanos() {
+        return lastBusy;
     }
 
-    /** Average ride time in seconds. */
-    public synchronized double averageTravel() {
-        return completed == 0 ? 0.0 : totalTravelSeconds / completed;
+    /** Calculates the results of the scenario that started at startNanos. */
+    public synchronized EvaluationReport report(String scenario, String strategy, boolean paramsApplied,
+                                                long startNanos) {
+        List<Double> wait = new ArrayList<>();
+        List<Double> ride = new ArrayList<>();
+        List<Double> total = new ArrayList<>();
+        Map<String, Integer> perElevator = new TreeMap<>();
+        long end = startNanos;
+        for (Trip t : trips) {
+            perElevator.merge(t.elevator, 1, Integer::sum);
+            if (t.pickedUp != null) {
+                wait.add(seconds(t.requested, t.pickedUp));
+            }
+            if (t.droppedOff != null) {
+                ride.add(seconds(t.pickedUp, t.droppedOff));
+                total.add(seconds(t.requested, t.droppedOff));
+                end = Math.max(end, t.droppedOff);
+            }
+        }
+        double duration = seconds(startNanos, end);
+        return new EvaluationReport(scenario, strategy, trips.size() + rejected, trips.size(), rejected,
+                total.size(), average(wait), percentile(wait, 95), percentile(wait, 100), average(ride),
+                average(total), percentile(total, 95), duration,
+                duration == 0 ? 0 : total.size() * 60.0 / duration,
+                stops, floorsTravelled, perElevator, paramsApplied, failedSamples);
     }
 
-    private static double secondsBetween(Instant start, Instant end) {
-        return Math.max(0.0, Duration.between(start, end).toNanos() / 1_000_000_000.0);
+    private static double seconds(long from, long to) {
+        return Math.max(0, to - from) / 1e9;
     }
 
-    private static String key(int from, int to) {
-        return from + "->" + to;
+    static double average(List<Double> values) {
+        return values.stream().mapToDouble(Double::doubleValue).average().orElse(0);
+    }
+
+    /** Nearest rank percentile; 100 gives the maximum. */
+    static double percentile(List<Double> values, int percent) {
+        if (values.isEmpty()) {
+            return 0;
+        }
+        List<Double> sorted = values.stream().sorted().toList();
+        int rank = (int) Math.ceil(percent / 100.0 * sorted.size());
+        return sorted.get(Math.max(1, rank) - 1);
     }
 }
