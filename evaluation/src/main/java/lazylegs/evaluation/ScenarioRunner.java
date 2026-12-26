@@ -154,7 +154,7 @@ public class ScenarioRunner {
     }
 
 
-    /*
+    
 
     private static void validatePassenger(Passenger passenger) {
         if (passenger == null || passenger.atSecond() == null || !Double.isFinite(passenger.atSecond())
@@ -165,5 +165,5 @@ public class ScenarioRunner {
         }
     }
 
-    */
+    
 }
