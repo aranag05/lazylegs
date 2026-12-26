@@ -153,7 +153,9 @@ public class ScenarioRunner {
         }
     }
 
-    
+
+    /*
+
     private static void validatePassenger(Passenger passenger) {
         if (passenger == null || passenger.atSecond() == null || !Double.isFinite(passenger.atSecond())
                 || passenger.atSecond() < 0
@@ -162,4 +164,6 @@ public class ScenarioRunner {
             throw new IllegalArgumentException("Invalid passenger entry: " + passenger);
         }
     }
+
+    */
 }
